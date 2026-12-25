@@ -1,5 +1,7 @@
 # MA-SqueezeliteBrowse
 
+**Kezzsim / MASQUEEZE checkpoint:** [Deployment, rollback, test results and remaining work](docs/masqueeze.md). This fork extends [Jeff Lawrence's project](https://github.com/lawrence-jeff/MA-SqueezeliteBrowse) to classic VFD players. On the Music Assistant developer image, set `SERVER_REPO: "Kezzsim/server@dev-squeezelite-browse"`. The [hardware and simulation lab](lab/) is optional. The older reinjection scripts below target the original project and do not install this checkpoint.
+
 > **Testing it is now done with Music Assistant's Developer App** (see [Try it](#try-it-with-the-music-assistant-developer-app)): no scripts, no copying files into a container. `reinject.sh` and `reinject-dev.sh` stay in this repo for development (see [Development](#development-the-reinject-scripts)).
 
 This patches the [Music Assistant](https://music-assistant.io/) Squeezelite provider so a Squeezelite client (e.g. a Logitech Media Server-style client, or [piCorePlayer](https://www.picoreplayer.org/)) can **browse the Music Assistant media library directly from the client**, instead of only playing whatever Music Assistant pushes to it.
@@ -30,7 +32,7 @@ Music Assistant has a Developer App that builds the server from any branch or fo
 3. Open the Dev app's **Configuration** and set **Server repository** to the text below (nothing else; leave **Frontend repository** empty), then Save:
 
    ```
-   lawrence-jeff/server@dev-squeezelite-browse
+   Kezzsim/server@dev-squeezelite-browse
    ```
 
    ![The Dev app options](docs/dev-app-options.png)
@@ -45,11 +47,12 @@ The Dev app is a developer tool and is not supported for everyday use (see its o
 
 ## Where the actual code lives
 
-The patched source itself isn't in this repo - it lives in a fork of the server, on a `dev-squeezelite-browse` branch based on upstream `dev`. It uses the released `aioslimproto` from PyPI (3.6.7 or later); the earlier `aioslimproto` fork is no longer needed, as its changes are upstream or handled in the provider:
+The developer image installs both runtime repositories from GitHub:
 
-- [lawrence-jeff/server](https://github.com/lawrence-jeff/server/tree/dev-squeezelite-browse) - `music_assistant/providers/squeezelite/` (`provider.py`, `browselibrary.py`, `player.py`, `strings.json`, `haextras.py` for the experimental HA Extras, and the `static/` menu icons), with its unit tests in `tests/providers/squeezelite/` and the setting text in `music_assistant/translations/en.json`. The branch is built on Music Assistant's `dev`, which is ahead of the latest release.
+- [Kezzsim/server](https://github.com/Kezzsim/server/tree/dev-squeezelite-browse) — provider, menus, grouping, Sendspin bridge, asset cache and tests.
+- [Kezzsim/aioslimproto](https://github.com/Kezzsim/aioslimproto/tree/ma-squeezelite-browse) — player protocol, VFD rendering and controls. The server pins a specific commit in its manifest and requirements.
 
-The Developer App installs the fork for you, with the `aioslimproto` release it requires, so there is nothing to clone or set up by hand. This repo holds this README, the end-to-end tests (`e2e/`), the menu walkthrough screenshots and the development scripts described below.
+This repository holds the deployment notes, lab tools, end-to-end tests, screenshots and original development scripts. No additional clone is needed for a developer-image deployment.
 
 ## International characters (Chinese, Japanese, Korean)
 
