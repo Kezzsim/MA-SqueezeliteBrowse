@@ -1,6 +1,14 @@
 # MASQUEEZE checkpoint · 24 December 2026
 
-This branch builds on Jeff Lawrence's Squeezelite browsing fork. The test bench is a Squeezebox Boom and a Squeezebox Radio. Both connect to Music Assistant's Squeezelite provider; a Sendspin bridge for each player allows grouped playback.
+This branch builds on Jeff Lawrence's Squeezelite browsing fork. The test bench includes a Squeezebox Boom, Classic and Radio. Each connects to Music Assistant's Squeezelite provider and gets a Sendspin bridge for grouped playback.
+
+## Classic and three-player follow-up
+
+The branch now includes [server 828452c](https://github.com/Kezzsim/server/commit/828452cffcbb468a2efd7ac05fd26dd2c4fca462) and [aioslimproto f81abbd](https://github.com/Kezzsim/aioslimproto/commit/f81abbddc84e7fbcaabe7fdfd380efe192f6b92c). The original tag below remains unchanged. Use the branch or the newer server SHA for these defaults.
+
+- A new Classic uses the LMS mode 5 layout: 278 columns for metadata, track progress and remaining time, plus a 42-column margin for stereo VU meters. The countdown refreshes independently of the firmware's scrolling title. The Boom keeps its narrower layout and sensor brightness. The Radio keeps its own local display. Saved choices win over defaults.
+- All three finished a 48 kHz / 16-bit FLAC stress track and a switch to 44.1 kHz / 24-bit FLAC without a bridge restart in the final sequence. Earlier runs had Classic underruns and one Radio disconnect. The final runs used improved FLAC compression accounting, coalesced writes and a longer steady playback buffer. Median absolute timing errors against the server for Classic/Boom/Radio were 1.79/1.71/0.73 ms at 48 kHz and 0.67/0.29/0.42 ms at 44.1 kHz. The largest observed error in this sequence was 12.99 ms on the Classic. These are sampled device reports, not acoustic measurements. Repeat over a longer music playlist and measure actual sound in the rooms.
+- The GoPro confirmed the Classic clock, animated VU meters, countdown, bar, both spectrum layouts and mixed Japanese/Korean scrolling. Tests cover clean defaults and saved overrides, background refresh without scroll restart, and startup before the first clock report. Follow-up totals: 347 library tests plus two expected failures, 1,224 Squeezelite provider tests.
 
 ## Test on an existing Docker Compose server
 
@@ -22,7 +30,7 @@ Keep your existing volumes, networking, timezone and other environment variables
 
 ### Optional environment settings
 
-These are the bench choices. Pick your own IANA timezone. The branch alone loads the code; the 48 kHz limit below reproduces a specific workaround used on the bench.
+These are the bench choices. Pick your own IANA timezone. The current branch applies the 48 kHz bridge limit automatically; the original tagged checkpoint requires the explicit override.
 
 ```yaml
   TZ: America/New_York
@@ -32,7 +40,7 @@ These are the bench choices. Pick your own IANA timezone. The branch alone loads
 ```
 
 - The clock uses the container's timezone and defaults to 24 hours. A container on UTC will show UTC.
-- The server has no hard-coded rate cap on bit depth. The optional rate list limits hardware **Sendspin bridges** to 16 bits at the listed rates when supported. Native playback keeps its own settings. An output underrun can also retry a 24-bit FLAC bridge stream at 16 bits for that stream. A 16-bit stream loses precision from a 24-bit source even with lossless FLAC encoding.
+- The optional rate list limits hardware **Sendspin bridges** to 16 bits at the listed rates when supported. It defaults to `48000` on the current branch. Set an empty string to test unrestricted rates. Native playback keeps its own settings. An output underrun can also retry a 24-bit FLAC bridge stream at 16 bits for that stream. A 16-bit stream loses precision from a 24-bit source even with lossless FLAC encoding.
 - Timing logs report estimates against Sendspin's timeline. Disable `SLIMPROTO_LOG_TIMING` after testing to reduce logging.
 - When a supported VFD first connects, MA downloads the appropriate three bitmap files from [LMS Graphics](https://github.com/LMS-Community/slimserver/tree/5f239104a929e2f0d79482247b92f339e7c962f2/Graphics) and the regular Japanese [Noto Sans CJK](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans) font from `raw.githubusercontent.com`. These are checked against SHA-256 digests and cached in the MA cache under `squeezelite-vfd/`. Allow about 17 MB. Playback does not wait. If unavailable the display falls back to DejaVu and CJK coverage may be lost. Set `SLIMPROTO_FONT_DIR` to a mounted local directory for offline use, or an empty string to disable downloads. Remove a stale lab `/fonts` override if that mount is absent. See [LMS licensing](https://github.com/LMS-Community/slimserver/blob/5f239104a929e2f0d79482247b92f339e7c962f2/License.txt) and [Noto OFL](https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/LICENSE). Fonts and firmware are excluded from this repository.
 
@@ -61,9 +69,9 @@ Start with [the lab instructions](../lab/README.md). For the existing Mac worksp
 | Clock and brightness | Physical Boom local clock, standby, sensor mode and volume bar | User-selectable formats, font sizes, brightness and persistent display preferences; compare exact positions with LMS. |
 | Text | Physical Japanese/Korean metadata, mixed-script title and native wrapping | Long artist lines, more scripts, CJK sizing, missing-font fallback, low-revision firmware. |
 | Browsing | Boom wheel, IR, My Music → Artists first, stopped queue, index playback and current-track details through the Radio handler | Compare large libraries, search input, full context/queue actions, long-press presets, album/playlist navigation, and empty or changing queues with the Radio. Verify physical Play from an already-playing group. |
-| Visuals | Physical stereo VU, compact and full spectrum, text-only; menu via Right → Up → Right during playback | Progress, elapsed/remaining, clock modes, persistence and supported layouts on other displays. Avoid assuming Transporter features exist on Boom. |
+| Visuals | Physical stereo VU, compact and full spectrum, text-only; Classic progress and remaining time; menu via Right → Up → Right during playback | Other progress layouts, elapsed time, clock modes, persistence and supported layouts on other displays. |
 | Solo audio | Physical Boom returned to native 24-bit/48 kHz after ungrouping | Longer music and buffer tests; independently verify Radio solo and lossless transitions. |
 | Sendspin | Both reported 24-bit FLAC at 44.1 kHz. The 48 kHz stress test worked with the bridge-only 16-bit cap. | Full 24/48 on both, late Radio joins, seeks, rate switches, end-of-track recovery, long-run drift and acoustic measurements. First 44.1 kHz run in the final sequence had sampled median absolute timeline errors of 0.23 ms (Boom) and 0.08 ms (Radio); on return the Radio joined late and ranged up to 13.98 ms. These are device reports, not microphone measurements. |
-| Other hardware and stretch goals | Classic/SB2 frame construction tested in software. A Classic registered as `squeezebox2` on the local lab at checkpoint time. | Verify the physical Classic clock, scrolling and controls before adding it to the pair. Test a real SB2 separately. Presence-driven VFD blanking, timed lyrics and larger groups remain open. |
+| Other hardware and stretch goals | Physical Classic display and three-player group tested after the original checkpoint. | Test a real SB2 separately. Presence-driven VFD blanking, timed lyrics and larger groups remain open. |
 
 The checkpoint ran 345 library tests (plus two expected failures) and 1,219 Squeezelite provider tests. Repository-wide spelling and mypy gates still fail. The developer image on Linux ARM64 installed the two public revisions, returned HTTP 200 with `status=running` and verified the seven assets and 644/1,284-byte display payloads. A separate clean developer container using these public revisions, a temporary data directory and one local audio fixture loaded Squeezelite, fetched its fonts, responded to front-panel navigation and delivered all 2,646,000 stereo frames of the 60-second FLAC. No source or font mounts were used in either test. Test upgrades against a copy of real data before replacing a working service.
