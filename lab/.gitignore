@@ -1,0 +1,9 @@
+AGENTS.md
+.env*
+music/
+lab-fonts/
+*.jpg
+*.png
+*.flac
+*.log
+*.txt

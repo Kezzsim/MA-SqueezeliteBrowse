@@ -1,0 +1,51 @@
+name: masqueeze
+services:
+  listener:
+    image: python:3.14-alpine
+    command: [python, -u, /listener.py]
+    volumes:
+      - ./listener.py:/listener.py:ro
+    ports:
+      - '3483:3483'
+  ma:
+    image: ghcr.io/music-assistant/server:nightly
+    depends_on: [listener]
+    networks:
+      default:
+        aliases: [active-server]
+    environment:
+      TZ: ${TZ:-America/New_York}
+      PYTHONPATH: /local
+      SLIMPROTO_FONT_DIR: /fonts
+      SLIMPROTO_CLOCK_FORMAT: ${SLIMPROTO_CLOCK_FORMAT:-12h}
+      SLIMPROTO_SENDSPIN_16BIT_RATES: ${SLIMPROTO_SENDSPIN_16BIT_RATES-48000}
+      SLIMPROTO_LOG_TIMING: ${SLIMPROTO_LOG_TIMING:-1}
+    volumes:
+      - ma-data:/data
+      - ./music:/music:ro
+      - ../../aioslimproto:/local:ro
+      - ./lab-fonts:/fonts:ro
+      - ../../server/music_assistant/providers/squeezelite:/app/venv/lib/python3.14/site-packages/music_assistant/providers/squeezelite:ro
+    ports:
+      - '127.0.0.1:8095:8095'
+      - '8097:8097'
+      - '3483:3483/udp'
+      - '9000:9000'
+  lms:
+    profiles: [reference]
+    depends_on: [listener]
+    networks:
+      default:
+        aliases: [active-server]
+    image: lmscommunity/lyrionmusicserver:stable
+    environment:
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - lms-data:/config
+      - ./music:/music:ro
+    ports:
+      - '3483:3483/udp'
+      - '9000:9000'
+volumes:
+  ma-data:
+  lms-data:
